@@ -22,6 +22,8 @@ public static class TwinShadowBuild
     /// </summary>
     static string OutDir => Path.Combine(ProjectDir, "Builds", "TwinShadowWebGL");
     static readonly string[] PublishDirs = { "As Dawn's Light FadesWebGL", "As Dawn's Light FadesWeb" };
+    /// <summary>ฉบับสมบูรณ์: ภาพของเจ้าของอยู่ในเกมแล้ว ไม่มีระบบเปลี่ยนภาพ (define TS_FINAL) ไปอยู่โฟลเดอร์แยกของตัวเอง</summary>
+    static readonly string[] FinalDirs = { "As Dawn's Light FadesFinal" };
 
     [MenuItem("As Dawn's Light Fades/Setup Scene")]
     public static void SetupScene()
@@ -91,7 +93,13 @@ public static class TwinShadowBuild
     }
 
     [MenuItem("As Dawn's Light Fades/Build WebGL")]
-    public static void BuildWebGL()
+    public static void BuildWebGL() => BuildWeb(false);
+
+    /// <summary>build ฉบับสมบูรณ์: ไม่มีปุ่ม "เปลี่ยนภาพในเกม" ไม่แตะโฟลเดอร์เว็บเดิม</summary>
+    [MenuItem("As Dawn's Light Fades/Build Final (no image editor)")]
+    public static void BuildFinal() => BuildWeb(true);
+
+    static void BuildWeb(bool final)
     {
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
@@ -129,6 +137,7 @@ public static class TwinShadowBuild
             locationPathName = OutDir,
             target = BuildTarget.WebGL,
             options = BuildOptions.None,
+            extraScriptingDefines = final ? new[] { "TS_FINAL" } : null,
         });
         var s = report.summary;
         Debug.Log($"[TS] build {s.result} size={s.totalSize} errors={s.totalErrors} time={s.totalTime}");
@@ -152,7 +161,7 @@ public static class TwinShadowBuild
         foreach (var f in Directory.GetFiles(OutDir, "*", SearchOption.AllDirectories))
             Debug.Log($"[TS] out {f.Substring(OutDir.Length)} {new FileInfo(f).Length}");
 
-        foreach (var name in PublishDirs)
+        foreach (var name in final ? FinalDirs : PublishDirs)
         {
             var dest = Path.Combine(Path.GetDirectoryName(ProjectDir), name);
             if (Directory.Exists(dest)) Directory.Delete(dest, true);
@@ -184,7 +193,7 @@ public static class TwinShadowBuild
             if (!TwinShadowArt.Check()) throw new Exception("art check failed");
             Probe();
             if (Environment.GetCommandLineArgs().Contains("-tsProbeOnly")) { EditorApplication.Exit(0); return; }
-            BuildWebGL();
+            BuildWeb(Environment.GetCommandLineArgs().Contains("-tsFinal"));
             EditorApplication.Exit(0);
         }
         catch (Exception e)

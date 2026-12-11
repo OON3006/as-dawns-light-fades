@@ -30,6 +30,16 @@ namespace AsDawnsLightFades
         const bool WebArt = false;
 #endif
 
+        /// <summary>
+        /// ฉบับสมบูรณ์ (build ด้วย define TS_FINAL): ภาพของเจ้าของเกมอยู่ในตัวเกมแล้ว จึงปิดระบบเปลี่ยนภาพทั้งหมด
+        /// ไม่มีปุ่ม "เปลี่ยนภาพในเกม" และไม่รับภาพที่เคยเปลี่ยนไว้ในเบราว์เซอร์มาทับภาพในเกม
+        /// </summary>
+#if TS_FINAL
+        public static readonly bool Available = false;
+#else
+        public static readonly bool Available = true;
+#endif
+
         enum Tab { Characters, Scenes, Icons }
         Tab tab = Tab.Characters;
         bool confirmReset;
@@ -38,7 +48,7 @@ namespace AsDawnsLightFades
         bool shared, dirty, saving, saveFailed;
 
         /// <summary>ผู้เล่นคนนี้เปลี่ยนภาพได้ไหม: บนลิงก์ Claude เฉพาะเจ้าของ (หน้าเว็บแจ้งมา) / ในเอดิเตอร์ได้เสมอ</summary>
-        public bool CanEdit { get; private set; } = !WebArt;
+        public bool CanEdit { get; private set; } = Available && !WebArt;
 
         public ArtEditorPanel(GameManager game) : base(game, "sheet art-sheet") { }
 
@@ -48,6 +58,7 @@ namespace AsDawnsLightFades
         /// <summary>"1|shared" หรือ "1|local" = ผู้เล่นคนนี้เปลี่ยนภาพได้</summary>
         public void OnEditorStatus(string s)
         {
+            if (!Available) return;
             CanEdit = s.StartsWith("1");
             shared = s.Contains("shared");
             game.Title.RefreshMenu();
@@ -68,6 +79,7 @@ namespace AsDawnsLightFades
         /// <summary>ภาพจากหน้าเว็บ: "key1,key2|base64" (ขึ้นต้น ! = ผู้เล่นเพิ่งเลือก, base64 ว่าง = เปิดไฟล์ไม่ได้)</summary>
         public void OnImage(string msg)
         {
+            if (!Available) return;
             bool fromUser = msg.StartsWith("!");
             if (fromUser) msg = msg.Substring(1);
             int bar = msg.IndexOf('|');
@@ -85,6 +97,7 @@ namespace AsDawnsLightFades
         /// <summary>โหลดภาพที่เปลี่ยนไว้ (ตอนเปิดเกม)</summary>
         public static void LoadSaved()
         {
+            if (!Available) return;
             if (WebArt) { TS_ArtLoadAll(); return; }
             var dir = Path.Combine(Application.persistentDataPath, "CustomArt");
             if (!Directory.Exists(dir)) return;
@@ -98,6 +111,7 @@ namespace AsDawnsLightFades
         // ---------------------------------------------------------------- เปิด ปิด บันทึก
         public override void Open()
         {
+            if (!CanEdit) return;
             confirmReset = false; note = null;
             base.Open();
         }
