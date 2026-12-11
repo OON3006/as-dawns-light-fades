@@ -1,0 +1,125 @@
+classDiagram
+direction TB
+class OverlayPanel {
+  <<abstract>>
+  #GameManager game
+  #UiFactory ui
+  #VisualElement sheet
+  +ScrollView Overlay
+  +IsOpen bool
+  +Open() void
+  +Close() void
+  +Hide() void
+  +Redraw() void
+  #Draw()* void
+  +OnResize(float width) void
+  +OnLanguageChanged() void
+}
+class NotebookPanel {
+  -Tab tab
+  +Open() void
+  #Draw() void
+}
+class SettingsPanel {
+  #Draw() void
+}
+class TutorialPanel {
+  -int step
+  +Open() void
+  +Close() void
+  +Go(int d) void
+  #Draw() void
+}
+class AccusationPanel {
+  -Heroine suspect
+  -HashSet~string~ selected
+  +Begin(CeremonyActivity owner) void
+  +Close() void
+  #Draw() void
+}
+class EndingPanel {
+  -string title
+  -bool win
+  +Show(string title, string summary, bool trueEnd) void
+  +Close() void
+  #Draw() void
+}
+class ArtEditorPanel {
+  +bool CanEdit
+  -bool shared
+  -bool dirty
+  +OnEditorStatus(string s) void
+  +OnImage(string msg) void
+  +OnSaved(string r) void
+  +LoadSaved()$ void
+  +Close() void
+  #Draw() void
+}
+class UiFactory {
+  +float RootWidth
+  +V(string cls) VisualElement
+  +L(string text, string cls, bool bold) Label
+  +B(string text, string sub, Action act) VisualElement
+  +Face(Heroine h, char expr, float size) VisualElement
+  +Card(Evidence it, int index, bool explained) VisualElement
+  +Grid(items, float minCell, ...) VisualElement
+  +Overlay(out VisualElement sheet) ScrollView
+}
+class StageView {
+  +float Width
+  +Pic Scene
+  +Heroine OnStage
+  +Resize(float width) void
+  +SetScene(Pic p, Tag[] tags) void
+  +ShowHotspots(string loc, Action pick) void
+  +ShowPortrait(Heroine h, char e) void
+  +HidePortrait() void
+  +Toast(Pic icon, string text) void
+  +Tick(float time) void
+}
+class Hotspot {
+  +string Spot
+  +Rect Area
+  +Vector2 Mark
+  +bool Done
+}
+class HudView {
+  +string GameTitle$
+  +Refresh(GameState s) void
+}
+class DialogueBox {
+  +int LastChoice
+  +Say(string line, Heroine h) IEnumerator
+  +Play(lines, Heroine h) IEnumerator
+  +Choose(opts, string head) IEnumerator
+  +RequestAdvance() void
+}
+class TitleScreen {
+  +View Current
+  +IsShown bool
+  +Show() void
+  +ShowMenuScreen() void
+  +Hide() void
+  +Relayout(float w, float h) void
+}
+class GameManager
+
+OverlayPanel <|-- NotebookPanel
+OverlayPanel <|-- SettingsPanel
+OverlayPanel <|-- TutorialPanel
+OverlayPanel <|-- AccusationPanel
+OverlayPanel <|-- EndingPanel
+OverlayPanel <|-- ArtEditorPanel
+OverlayPanel --> GameManager
+OverlayPanel --> UiFactory
+GameManager *-- OverlayPanel
+GameManager *-- UiFactory
+GameManager *-- StageView
+GameManager *-- HudView
+GameManager *-- DialogueBox
+GameManager *-- TitleScreen
+StageView "1" *-- "*" Hotspot
+StageView --> UiFactory
+HudView --> UiFactory
+DialogueBox --> StageView
+TitleScreen --> UiFactory

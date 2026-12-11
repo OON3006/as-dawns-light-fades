@@ -1,0 +1,66 @@
+classDiagram
+direction TB
+class Activity {
+  <<abstract>>
+  #GameManager game
+  #State GameState
+  #Case CaseFile
+  #Stage StageView
+  #Dialogue DialogueBox
+  +Begin()* void
+}
+class InvestigationActivity {
+  -string location
+  -int checksLeft
+  -string findTitle
+  -Evidence lastFound
+  +Untouched bool
+  +Begin() void
+  +Render() void
+  +OnLanguageChanged() void
+  +LockMessage(GameState s, string spot)$ string
+  -Look(string spot) void
+}
+class RomanceActivity {
+  -Heroine heroine
+  +Begin() void
+  -Play() IEnumerator
+  -Gain(int amount) void
+}
+class CeremonyActivity {
+  +Begin() void
+  +Play() IEnumerator
+  +Resolve(Heroine suspect, List~string~ picks) IEnumerator
+}
+class GameManager {
+  +InvestigationActivity CurrentInvestigation
+  +Run(IEnumerator co) void
+  +Hub() void
+  +EndSlot() IEnumerator
+}
+class DialogueBox {
+  +int LastChoice
+  +Say(string line, Heroine h) IEnumerator
+  +Play(lines, Heroine h) IEnumerator
+  +Choose(opts, string head) IEnumerator
+}
+class AccusationPanel {
+  +Begin(CeremonyActivity owner) void
+}
+class EndingPanel {
+  +Show(string title, string summary, bool trueEnd) void
+}
+class Heroine
+class GameState
+
+Activity <|-- InvestigationActivity
+Activity <|-- RomanceActivity
+Activity <|-- CeremonyActivity
+GameManager ..> Activity : creates and calls Begin()
+Activity --> GameManager
+Activity ..> DialogueBox
+RomanceActivity --> Heroine
+InvestigationActivity ..> GameState
+CeremonyActivity ..> AccusationPanel : Begin(this)
+AccusationPanel --> CeremonyActivity : Resolve()
+CeremonyActivity ..> EndingPanel : Show()

@@ -1,0 +1,37 @@
+# Unity สร้างโฟลเดอร์เหล่านี้ใหม่เองเมื่อเปิดโปรเจกต์ ไม่ต้องเก็บใน GitHub
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# ไฟล์ของ Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# ไฟล์ชั่วคราวของระบบ
+.DS_Store
+Thumbs.db
+desktop.ini
+sysinfo.txt
+crashlytics-build.properties

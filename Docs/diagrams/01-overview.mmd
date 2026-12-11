@@ -1,0 +1,71 @@
+classDiagram
+direction TB
+class MonoBehaviour {
+  <<Unity>>
+}
+class GameManager {
+  +GameMode Mode
+  +GameState State
+  +CaseFile Case
+  +Run(IEnumerator co) void
+  +NewGame() IEnumerator
+  +Hub() void
+  +EndSlot() IEnumerator
+  +GoTitle(bool save) void
+}
+class GameMode {
+  <<enumeration>>
+  Title
+  Talk
+  Choice
+  Hub
+  Investigate
+  Accuse
+  End
+}
+class SoundManager
+class GameState
+class CaseFile
+class Player
+class SaveSystem
+class UiFactory
+class StageView
+class HudView
+class DialogueBox
+class TitleScreen
+class OverlayPanel {
+  <<abstract>>
+}
+class Activity {
+  <<abstract>>
+}
+class Story {
+  <<static>>
+}
+class Art {
+  <<static>>
+}
+class Settings {
+  <<static>>
+}
+
+MonoBehaviour <|-- GameManager
+MonoBehaviour <|-- SoundManager
+GameManager --> GameMode
+GameManager *-- GameState
+GameManager *-- CaseFile
+GameManager *-- Player
+GameManager *-- SaveSystem
+GameManager *-- SoundManager
+GameManager *-- UiFactory
+GameManager *-- StageView
+GameManager *-- HudView
+GameManager *-- DialogueBox
+GameManager *-- TitleScreen
+GameManager "1" *-- "6" OverlayPanel
+GameManager ..> Activity : creates
+Activity --> GameManager
+OverlayPanel --> GameManager
+CaseFile ..> Story
+StageView ..> Art
+GameManager ..> Settings

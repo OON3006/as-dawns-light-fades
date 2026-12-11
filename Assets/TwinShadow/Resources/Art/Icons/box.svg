@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- เงาฝาแฝด / Twin Shadow · Icons/box · ไอคอนหลักฐาน 40x40
+     แก้ไขด้วย Inkscape, Illustrator, Figma หรือโปรแกรมที่บันทึก SVG ได้ · คงขนาด viewBox 0 0 40 40 ไว้
+     ใช้ภาพ PNG/JPG แทนได้: ลบไฟล์ .svg นี้แล้ววางไฟล์ชื่อเดียวกันลงไป · ลบไฟล์ทิ้งเพื่อกลับไปใช้ภาพต้นฉบับ -->
+<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><defs></defs><rect width='40' height='40' fill='#000' fill-opacity='0.003'/><path d='M6,14 L20,7 L34,14 L34,30 L20,36 L6,30 Z' fill='#c0c6d6' stroke='#3a2c22' stroke-width='2'/><path d='M6,14 L20,21 L34,14 M20,21 L20,36' stroke='#3a2c22' stroke-width='2' fill='none'/></svg>

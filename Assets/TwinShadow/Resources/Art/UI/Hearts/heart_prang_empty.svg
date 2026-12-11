@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- เงาฝาแฝด / Twin Shadow · UI/Hearts/heart_prang_empty · หัวใจความสนิท 20x20
+     แก้ไขด้วย Inkscape, Illustrator, Figma หรือโปรแกรมที่บันทึก SVG ได้ · คงขนาด viewBox 0 0 20 20 ไว้
+     ใช้ภาพ PNG/JPG แทนได้: ลบไฟล์ .svg นี้แล้ววางไฟล์ชื่อเดียวกันลงไป · ลบไฟล์ทิ้งเพื่อกลับไปใช้ภาพต้นฉบับ -->
+<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs></defs><rect width='20' height='20' fill='#000' fill-opacity='0.003'/><path d='M10,17 C3,12 1,9 1,6 A4.5,4.5 0 0,1 10,4 A4.5,4.5 0 0,1 19,6 C19,9 17,12 10,17 Z' fill='none' stroke='#d8453e' stroke-width='1.8'/></svg>

@@ -1,0 +1,133 @@
+classDiagram
+direction TB
+class Character {
+  <<abstract>>
+  +string id
+  +string name
+  +string nick
+  +string color
+  +DisplayName string
+  +Col Color
+}
+class Heroine {
+  +string role
+  +string room
+  +string lockSpot
+  +string motive
+  +string tell
+  +RomanceEvent e1
+  +RomanceEvent e2
+  +RomanceEvent e3
+  +Clue[] ev
+  +Clue[] dec
+  +DisplayName string
+  +EventAt(int stage) RomanceEvent
+}
+class Player {
+  +bool Revealed
+  +DisplayName string
+  +RevealTrueName() void
+  +Disguise() void
+}
+class RomanceEvent {
+  +string[] lines
+  +Choice[] ch
+}
+class Choice {
+  +string text
+  +int gain
+  +string[] reply
+}
+class Clue {
+  +string spot
+  +string name
+  +string icon
+  +string text
+}
+class Spot {
+  +string loc
+  +string name
+  +string empty
+}
+class Evidence {
+  +string id
+  +string who
+  +string kind
+  +string name
+  +string text
+  +PointsToCulprit bool
+  +IsDecoy bool
+}
+class Story {
+  <<static>>
+  +Heroine[] H
+  +Dictionary Spots
+  +string[] Prologue
+  +string[] Ceremony
+  +ById(string id)$ Heroine
+  +BuildItems(string culprit, ...)$ void
+}
+class GameState {
+  <<Serializable>>
+  -string culprit
+  -int day
+  -int slot
+  -int[] hearts
+  -int[] stage
+  -List~string~ examined
+  -List~string~ found
+  -List~string~ cleared
+  +NewCase()$ GameState
+  +Culprit Heroine
+  +IsMemorialDay bool
+  +NextSlot() bool
+  +NextDay() void
+  +HeartsOf(Heroine h) int
+  +AddHearts(Heroine h, int amount) void
+  +StageOf(Heroine h) int
+  +SetStage(Heroine h, int value) void
+  +HasExamined(string spot) bool
+  +MarkExamined(string spot) void
+  +Collect(string evidenceId) bool
+  +MarkCleared(string heroineId) void
+}
+class CaseFile {
+  -Dictionary bySpot
+  -Dictionary byId
+  +string CulpritId
+  +Rebuild(string culpritId) void
+  +AtSpot(string spot) Evidence
+  +Get(string id) Evidence
+  +StatementOf(Heroine h) Evidence
+}
+class ISaveStore {
+  <<interface>>
+  +Read(string key) string
+  +Write(string key, string value) void
+  +Delete(string key) void
+}
+class PlayerPrefsStore {
+  +Read(string key) string
+  +Write(string key, string value) void
+  +Delete(string key) void
+}
+class SaveSystem {
+  -ISaveStore store
+  +Save(GameState state) void
+  +Load() GameState
+  +Clear() void
+}
+
+Character <|-- Heroine
+Character <|-- Player
+Heroine "1" *-- "3" RomanceEvent
+RomanceEvent "1" *-- "*" Choice
+Heroine "1" *-- "*" Clue
+Story "1" o-- "6" Heroine
+Story "1" o-- "*" Spot
+CaseFile "1" o-- "*" Evidence
+CaseFile ..> Story : BuildItems
+GameState ..> Heroine
+ISaveStore <|.. PlayerPrefsStore
+SaveSystem o-- ISaveStore
+SaveSystem ..> GameState : JSON

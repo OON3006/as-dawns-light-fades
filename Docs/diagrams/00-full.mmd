@@ -1,0 +1,346 @@
+classDiagram
+direction LR
+
+%% ============ Core ============
+class MonoBehaviour {
+  <<Unity>>
+}
+class GameManager {
+  +GameMode Mode
+  +GameState State
+  +CaseFile Case
+  +Player Player
+  +SaveSystem Saves
+  +SoundManager Sound
+  +UiFactory Ui
+  +StageView Stage
+  +HudView Hud
+  +DialogueBox Dialogue
+  +TitleScreen Title
+  -List~OverlayPanel~ panels
+  +Run(IEnumerator co) void
+  +NewGame() IEnumerator
+  +Resume(GameState saved) void
+  +Hub() void
+  +EndSlot() IEnumerator
+  +GoTitle(bool save) void
+  +SetLanguage(string lang) void
+  +Relayout() void
+  +Save() void
+}
+class GameMode {
+  <<enumeration>>
+  Title
+  Talk
+  Choice
+  Hub
+  Investigate
+  Accuse
+  End
+}
+class GameState {
+  <<Serializable>>
+  -string culprit
+  -int day
+  -int slot
+  -int[] hearts
+  -int[] stage
+  -List~string~ examined
+  -List~string~ found
+  -List~string~ cleared
+  +NewCase()$ GameState
+  +Culprit Heroine
+  +IsMemorialDay bool
+  +NextSlot() bool
+  +NextDay() void
+  +HeartsOf(Heroine h) int
+  +AddHearts(Heroine h, int amount) void
+  +StageOf(Heroine h) int
+  +SetStage(Heroine h, int value) void
+  +HasExamined(string spot) bool
+  +MarkExamined(string spot) void
+  +Collect(string evidenceId) bool
+  +MarkCleared(string heroineId) void
+}
+class ISaveStore {
+  <<interface>>
+  +Read(string key) string
+  +Write(string key, string value) void
+  +Delete(string key) void
+}
+class PlayerPrefsStore {
+  +Read(string key) string
+  +Write(string key, string value) void
+  +Delete(string key) void
+}
+class SaveSystem {
+  -ISaveStore store
+  +Save(GameState state) void
+  +Load() GameState
+  +Clear() void
+}
+class CaseFile {
+  -Dictionary bySpot
+  -Dictionary byId
+  +string CulpritId
+  +Rebuild(string culpritId) void
+  +AtSpot(string spot) Evidence
+  +Get(string id) Evidence
+  +StatementOf(Heroine h) Evidence
+}
+class SoundManager {
+  -AudioSource fx
+  -AudioSource music
+  +Apply() void
+  +Select() void
+  +Clue() void
+  +Heart() void
+  +Fail() void
+}
+class Settings {
+  <<static>>
+  +string Lang
+  +int Music
+  +int Sfx
+  +int TextSize
+  +int Speed
+  +bool TutorialDone
+  +Load()$ void
+}
+
+%% ============ Model ============
+class Character {
+  <<abstract>>
+  +string id
+  +string name
+  +string nick
+  +string color
+  +DisplayName string
+  +Col Color
+}
+class Heroine {
+  +string role
+  +string room
+  +string lockSpot
+  +string motive
+  +RomanceEvent e1
+  +RomanceEvent e2
+  +RomanceEvent e3
+  +Clue[] ev
+  +Clue[] dec
+  +DisplayName string
+  +EventAt(int stage) RomanceEvent
+}
+class Player {
+  +bool Revealed
+  +DisplayName string
+  +RevealTrueName() void
+  +Disguise() void
+}
+class RomanceEvent {
+  +string[] lines
+  +Choice[] ch
+}
+class Choice {
+  +string text
+  +int gain
+  +string[] reply
+}
+class Clue {
+  +string spot
+  +string name
+  +string icon
+  +string text
+}
+class Evidence {
+  +string id
+  +string kind
+  +string name
+  +string text
+  +PointsToCulprit bool
+  +IsDecoy bool
+}
+class Spot {
+  +string loc
+  +string name
+  +string empty
+}
+class Story {
+  <<static>>
+  +Heroine[] H
+  +Dictionary Spots
+  +string[] Prologue
+  +BuildItems(string culprit, ...)$ void
+}
+class Art {
+  <<static>>
+  +Portrait(Heroine h, char e)$ Pic
+  +Get(ArtEntry a)$ Pic
+  +SetCustom(string key, Texture2D tex)$ void
+}
+
+%% ============ Activities ============
+class Activity {
+  <<abstract>>
+  #GameManager game
+  +Begin()* void
+}
+class InvestigationActivity {
+  -string location
+  -int checksLeft
+  +Untouched bool
+  +Begin() void
+  +Render() void
+  +LockMessage(GameState s, string spot)$ string
+  -Look(string spot) void
+}
+class RomanceActivity {
+  -Heroine heroine
+  +Begin() void
+  -Play() IEnumerator
+  -Gain(int amount) void
+}
+class CeremonyActivity {
+  +Begin() void
+  +Play() IEnumerator
+  +Resolve(Heroine suspect, List~string~ picks) IEnumerator
+}
+
+%% ============ UI ============
+class UiFactory {
+  +float RootWidth
+  +L(string text) Label
+  +B(string text, string sub, Action act) VisualElement
+  +Face(Heroine h, char expr, float size) VisualElement
+  +Card(Evidence it, int index, bool explained) VisualElement
+  +Grid(items, float minCell, ...) VisualElement
+  +Overlay(out VisualElement sheet) ScrollView
+}
+class StageView {
+  +Pic Scene
+  +Heroine OnStage
+  +SetScene(Pic p, Tag[] tags) void
+  +ShowHotspots(string loc, Action pick) void
+  +ShowPortrait(Heroine h, char e) void
+  +Toast(Pic icon, string text) void
+  +Tick(float time) void
+}
+class Hotspot {
+  +string Spot
+  +Rect Area
+  +bool Done
+}
+class HudView {
+  +Refresh(GameState s) void
+}
+class DialogueBox {
+  +int LastChoice
+  +Say(string line, Heroine h) IEnumerator
+  +Play(lines, Heroine h) IEnumerator
+  +Choose(opts, string head) IEnumerator
+  +RequestAdvance() void
+}
+class TitleScreen {
+  +View Current
+  +Show() void
+  +ShowMenuScreen() void
+  +Hide() void
+}
+class OverlayPanel {
+  <<abstract>>
+  #GameManager game
+  #UiFactory ui
+  #VisualElement sheet
+  +IsOpen bool
+  +Open() void
+  +Close() void
+  +Hide() void
+  +Redraw() void
+  #Draw()* void
+  +OnResize(float width) void
+  +OnLanguageChanged() void
+}
+class NotebookPanel {
+  -Tab tab
+  #Draw() void
+}
+class SettingsPanel {
+  #Draw() void
+}
+class TutorialPanel {
+  -int step
+  +Open() void
+  +Close() void
+  +Go(int d) void
+  #Draw() void
+}
+class AccusationPanel {
+  -Heroine suspect
+  -HashSet~string~ selected
+  +Begin(CeremonyActivity owner) void
+  #Draw() void
+}
+class EndingPanel {
+  -string title
+  -bool win
+  +Show(string title, string summary, bool trueEnd) void
+  #Draw() void
+}
+class ArtEditorPanel {
+  +bool CanEdit
+  -bool shared
+  -bool dirty
+  +OnEditorStatus(string s) void
+  +OnImage(string msg) void
+  +OnSaved(string r) void
+  +Close() void
+  #Draw() void
+}
+
+%% ============ Inheritance / Realization ============
+MonoBehaviour <|-- GameManager
+MonoBehaviour <|-- SoundManager
+Character <|-- Heroine
+Character <|-- Player
+Activity <|-- InvestigationActivity
+Activity <|-- RomanceActivity
+Activity <|-- CeremonyActivity
+OverlayPanel <|-- NotebookPanel
+OverlayPanel <|-- SettingsPanel
+OverlayPanel <|-- TutorialPanel
+OverlayPanel <|-- AccusationPanel
+OverlayPanel <|-- EndingPanel
+OverlayPanel <|-- ArtEditorPanel
+ISaveStore <|.. PlayerPrefsStore
+
+%% ============ Composition / Aggregation / Association ============
+GameManager *-- GameState
+GameManager *-- CaseFile
+GameManager *-- Player
+GameManager *-- SaveSystem
+GameManager *-- UiFactory
+GameManager *-- StageView
+GameManager *-- HudView
+GameManager *-- DialogueBox
+GameManager *-- TitleScreen
+GameManager "1" *-- "6" OverlayPanel
+GameManager --> SoundManager
+GameManager --> GameMode
+GameManager ..> Activity : creates
+Activity --> GameManager
+OverlayPanel --> GameManager
+SaveSystem o-- ISaveStore
+SaveSystem ..> GameState : JSON
+CaseFile "1" o-- "*" Evidence
+CaseFile ..> Story : BuildItems
+StageView "1" *-- "*" Hotspot
+Heroine *-- RomanceEvent
+Heroine "1" *-- "*" Clue
+RomanceEvent "1" *-- "*" Choice
+Story --> Heroine
+Story --> Spot
+RomanceActivity --> Heroine
+AccusationPanel --> CeremonyActivity
+DialogueBox ..> Character : speaker
+GameManager ..> Settings
+StageView ..> Art

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>As Dawn&#39;s Light Fades</title>
+<meta name="claude:search" content="เกมนิยายภาพแนวสืบสวนผสมจีบสาวที่สร้างด้วย Unity เล่นบนเว็บผ่าน WebGL ผู้เล่นปลอมตัวเข้าโรงเรียนเพื่อหาความจริงเรื่องน้องชายฝาแฝด คลิกสิ่งของในฉากเพื่อเก็บหลักฐาน ใช้เวลากับตัวละครหญิงหกคน แล้วกล่าวหาคนร้ายที่ถูกสุ่มใหม่ทุกรอบด้วยหลักฐานแปดชิ้น ภาพโรงเรียนยามค่ำโทนน้ำเงินเข้มกับสมุดหลักฐานกระดาษ แนว visual novel, point-and-click mystery, dating sim">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap">
+<style>
+/* VOICE hushed night mystery; this page is only the housing for the Unity game
+   IDEA the school at night while the case file loads
+   PICTURE the Unity WebGL canvas fills the whole screen; a moonlit loading card before it
+   COLOUR ink-night #0b0e1f ground, moonlight #a9b8ff, red string #e23a4f for progress
+   TYPE Mitr for the title and the loading line
+   LAYOUT one full-screen canvas; the loading card is centred over it and removed once the game starts */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0e1f;color:#eef0ff;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;background:#0b0e1f;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 70% 20%,#2a2560 0,#0b0e1f 65%)}
+#load .moon{position:absolute;top:12%;right:16%;width:clamp(90px,16vw,180px);aspect-ratio:1;border-radius:50%;background:#e9ecff;box-shadow:0 0 80px rgba(233,236,255,.35)}
+.box{position:relative;text-align:center;padding:24px;width:min(440px,92vw)}
+h1{font:600 clamp(30px,6.5vw,64px)/1.1 Mitr,"Noto Sans Thai",sans-serif;margin:0;text-shadow:0 4px 30px rgba(169,184,255,.5)}
+.bar{height:8px;border-radius:4px;background:#1e2650;overflow:hidden;margin:22px auto 10px;width:min(320px,80vw)}
+.bar i{display:block;height:100%;width:0;background:#e23a4f;transition:width .2s}
+#msg{color:#a3abd6;font:16px/1.5 Mitr,"Noto Sans Thai",sans-serif}
+#msg.bad{color:#ff9aa8}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<script id="ts-art" type="application/json">{}</script>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="load"><span class="moon"></span><div class="box"><h1>As Dawn&#39;s Light Fades</h1><div class="bar"><i id="p"></i></div><div id="msg">กำลังโหลดเกม · Loading...</div></div></div>
+<script src="Build/%NAME%.loader.js"></script>
+<script>
+{
+  const canvas = document.getElementById('c'), bar = document.getElementById('p'), msg = document.getElementById('msg'), load = document.getElementById('load');
+  const fail = t => {
+    msg.textContent = t; msg.className = 'bad';
+    if (!load.isConnected) document.body.appendChild(load);
+  };
+  window.addEventListener('error', e => console.error('[page] ' + (e.message || e)));
+
+  // เสียง: Unity ปลดล็อกเสียงเฉพาะตอน mousedown/touchstart แต่บนมือถือ touchstart ไม่นับเป็นการกดของผู้ใช้
+  // และ Unity กัน mousedown จำลองไว้ จึงเก็บ AudioContext ที่ Unity สร้างไว้ แล้ว resume เองจาก event ที่เบราว์เซอร์ยอมรับ
+  const audioCtxs = [], BaseCtx = window.AudioContext || window.webkitAudioContext;
+  if (BaseCtx) {
+    const Rec = class extends BaseCtx { constructor(...a) { super(...a); audioCtxs.push(this); } };
+    window.AudioContext = Rec; window.webkitAudioContext = Rec;
+  }
+  // iPhone: ให้เสียงเล่นได้แม้เปิดสวิตช์ปิดเสียง (Safari 16.4 ขึ้นไป)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const unlock = () => {
+    for (const c of audioCtxs) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
+  };
+  for (const ev of ['pointerup', 'touchend', 'click', 'keydown'])
+    window.addEventListener(ev, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); });
+  window.__audioState = () => audioCtxs.map(c => c.state);
+  // ระบบเปลี่ยนภาพในเกม
+  // บนลิงก์ Claude (โหมดแชร์): ภาพเริ่มต้นของทุกคนเก็บเป็นรายการ id ใน <script id="ts-art"> ของหน้านี้ (ไฟล์ภาพอยู่ใน assets ของ artifact)
+  //   เฉพาะเจ้าของเท่านั้นที่เปลี่ยนได้ กด "บันทึกให้ผู้เล่นทุกคน" แล้วหน้าเว็บจะอัปโหลดภาพและบันทึกหน้านี้เป็นเวอร์ชันใหม่
+  // เปิดจากเครื่อง (localhost): เก็บใน IndexedDB ของเบราว์เซอร์ ใช้ทดสอบ
+  // เบราว์เซอร์ยอมเปิดหน้าต่างเลือกไฟล์เฉพาะตอนผู้ใช้แตะจริง เกมจึง "เตรียม" ไว้ตอนกดลง แล้วหน้าเว็บเปิดให้ตอนปล่อยนิ้ว
+  window.TS_art = (() => {
+    const shared = /\.claudeusercontent\.com$/.test(location.hostname);
+    const DB = 'twinshadow-art', STORE = 'img', ID = /^[0-9a-f]{32}$/;
+    let armed = null, pending = [], editor = false, saving = false;
+    const toUnity = (method, arg) => {
+      if (window.unityInstance) window.unityInstance.SendMessage('Game', method, arg); else pending.push([method, arg]);
+    };
+    const send = (keys, b64, user) => toUnity('OnArtImage', (user ? '!' : '') + keys.join(',') + '|' + b64);
+
+    // รายการภาพเริ่มต้นที่บันทึกไว้ในหน้านี้: { key: assetId }
+    let saved = {};
+    try { const el = document.getElementById('ts-art'); saved = JSON.parse(el ? el.textContent : '{}') || {}; } catch (e) { saved = {}; }
+    for (const k of Object.keys(saved)) if (typeof saved[k] !== 'string' || !ID.test(saved[k]) || !/^[\w-]+$/.test(k)) delete saved[k];
+    const draft = Object.assign({}, saved);   // ค่า: id ที่อัปโหลดแล้ว หรือ Blob ที่ยังไม่ได้อัปโหลด
+
+    const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
+    const blobToB64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+
+    // โหลดภาพเริ่มต้นที่เจ้าของตั้งไว้ ให้ทุกคนที่เปิดเกม (เริ่มทันทีระหว่างที่เกมกำลังโหลด)
+    const loadSaved = async () => {
+      const byId = {};
+      for (const [k, id] of Object.entries(saved)) (byId[id] = byId[id] || []).push(k);
+      await Promise.all(Object.entries(byId).map(async ([id, keys]) => {
+        try {
+          const r = await fetch('/_blob/' + id);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          send(keys, await blobToB64(await r.blob()), false);
+        } catch (e) { console.warn('[art] missing image', id, e); }
+      }));
+    };
+
+    // IndexedDB สำหรับโหมดทดสอบบนเครื่อง
+    const idb = () => new Promise((ok, no) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    const idbWrite = async (fn) => {
+      const d = await idb();
+      await new Promise((ok, no) => { const t = d.transaction(STORE, 'readwrite'); fn(t.objectStore(STORE)); t.oncomplete = ok; t.onerror = () => no(t.error); });
+    };
+
+    // mode 0 = เต็มกรอบ (ครอปส่วนเกิน) สำหรับฉาก, 1 = พอดีกรอบชิดล่าง สำหรับตัวละคร, 2 = พอดีกรอบตรงกลาง สำหรับไอคอน
+    const fit = (img, w, h, mode) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      const s = mode === 0 ? Math.max(w / img.width, h / img.height) : Math.min(w / img.width, h / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      g.drawImage(img, (w - dw) / 2, mode === 1 ? h - dh : (h - dh) / 2, dw, dh);
+      const type = mode === 0 ? 'image/jpeg' : 'image/png';
+      return { type, b64: c.toDataURL(type, 0.9).split(',')[1] };
+    };
+    const pick = (a) => {
+      if (!editor) return;
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const url = URL.createObjectURL(f), img = new Image();
+        img.onload = async () => {
+          URL.revokeObjectURL(url);
+          const out = fit(img, a.w, a.h, a.mode);
+          if (shared) { const blob = b64ToBlob(out.b64, out.type); for (const k of a.keys) draft[k] = blob; }
+          else { try { await idbWrite(s => { for (const k of a.keys) s.put(out.b64, k); }); } catch (e) { console.warn('[art] save failed', e); } }
+          send(a.keys, out.b64, true);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); send(a.keys, '', true); };
+        img.src = url;
+      };
+      inp.click();
+    };
+    const fire = () => {
+      if (armed && performance.now() - armed.t < 1500) { const a = armed; armed = null; pick(a); }
+      else armed = null;
+    };
+    for (const ev of ['pointerup', 'touchend', 'click']) window.addEventListener(ev, fire, true);
+
+    // ใครเปลี่ยนภาพได้: บนลิงก์ Claude เฉพาะเจ้าของ (ต้องได้ทั้ง assets และ isOwner) / บนเครื่อง ทุกคน (ทดสอบ)
+    const detect = async () => {
+      if (!shared) { editor = true; toUnity('OnArtEditor', '1|local'); return; }
+      for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+      if (!(window.claude && window.claude.use)) return;
+      try {
+        const [user, assets] = await Promise.all([window.claude.use('user'), window.claude.use('assets')]);
+        const owner = user ? await user.isOwner() : false;
+        if (owner && assets) { editor = true; toUnity('OnArtEditor', '1|shared'); }
+      } catch (e) { console.warn('[art] owner check failed', e); }
+    };
+
+    // บันทึกเป็นภาพเริ่มต้นของทุกคน: อัปโหลดภาพใหม่ แล้วเขียนรายการลงหน้านี้และเผยแพร่เป็นเวอร์ชันใหม่ (ทุกหน้าที่เปิดอยู่จะโหลดใหม่)
+    const save = async () => {
+      if (!shared || !editor || saving) return;
+      saving = true;
+      try {
+        const assets = await window.claude.use('assets'), artifact = await window.claude.use('artifact');
+        if (!assets || !artifact) throw { code: 'not_granted' };
+        const uploaded = new Map(), next = {};
+        for (const [k, v] of Object.entries(draft)) {
+          if (typeof v === 'string') { next[k] = v; continue; }
+          if (!uploaded.has(v)) uploaded.set(v, (await assets.upload(v, { type: v.type })).id);
+          next[k] = uploaded.get(v);
+        }
+        const r = await fetch('Build/page.txt', { cache: 'no-store' });
+        if (!r.ok) throw { code: 'template', message: 'HTTP ' + r.status };
+        const open = '<script id="ts-art" type="application/json">', close = '<' + '/script>';
+        const tpl = await r.text(), empty = open + '{}' + close;
+        if (!tpl.startsWith('<!DOCTYPE html>') || !tpl.includes(empty)) throw { code: 'template', message: 'bad template' };
+        const json = JSON.stringify(next).replace(/</g, '\\u003c');
+        const html = tpl.replace(empty, open + json + close);
+        await artifact.publish(html);
+        toUnity('OnArtSaved', 'ok');
+      } catch (e) {
+        saving = false;
+        console.warn('[art] save failed', e);
+        toUnity('OnArtSaved', (e && e.code) || 'error');
+      }
+    };
+
+    if (shared) loadSaved();
+    detect();
+    return {
+      arm: (keys, w, h, mode) => {
+        if (!editor) return;
+        const a = { keys: keys.split(','), w, h, mode, t: performance.now() };
+        // ถ้าการแตะยังนับเป็นการกระทำของผู้ใช้อยู่ (เมาส์) เปิดหน้าต่างเลือกไฟล์ได้เลย ไม่งั้นรอปล่อยนิ้ว (มือถือ)
+        if (navigator.userActivation && navigator.userActivation.isActive) { armed = null; pick(a); }
+        else armed = a;
+      },
+      remove: (keys) => {
+        if (!editor) return;
+        if (shared) { for (const k of keys.split(',')) delete draft[k]; return; }
+        idbWrite(s => { for (const k of keys.split(',')) s.delete(k); }).catch(() => {});
+      },
+      loadAll: async () => {
+        if (shared) return;
+        try {
+          const d = await idb(), req = d.transaction(STORE, 'readonly').objectStore(STORE).openCursor();
+          req.onsuccess = () => { const cur = req.result; if (!cur) return; send([cur.key], cur.value, false); cur.continue(); };
+        } catch (e) { console.warn('[art] load failed', e); }
+      },
+      save,
+      flush: () => { const p = pending; pending = []; for (const [m, a] of p) window.unityInstance.SendMessage('Game', m, a); },
+    };
+  })();  // ไฟล์ข้อมูลเกม (.data) เก็บเป็นข้อความ base64 (.txt) เพราะโฮสต์ให้บริการไฟล์ .data ไม่ได้
+  // ดักคำขอของ Unity loader แล้วถอดกลับเป็นไบต์เดิมก่อนส่งให้
+  const dataName = 'Build/%NAME%.data', codeName = 'Build/%NAME%.wasm', nativeFetch = window.fetch.bind(window);
+  const fromB64 = b64 => {
+    b64 = b64.trim();
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64);
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  };
+  const reply = (bytes, type) => new Response(bytes, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(bytes.length) } });
+
+  // เปิดด้วยการดับเบิลคลิก index.html (file://): เบราว์เซอร์ไม่ยอมให้หน้าเว็บ fetch ไฟล์ในเครื่อง แต่ยอมให้โหลด <script>
+  // จึงอ่านไฟล์เกมจาก Build/*.wasm.js และ Build/*.data.js ที่เก็บไฟล์เดิมเป็นข้อความ base64 แทน (โหลดเฉพาะโหมดนี้)
+  const local = location.protocol === 'file:';
+  const packed = window.TS_files = window.TS_files || {};
+  const loadScript = src => new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => no(new Error('ไม่พบไฟล์ ' + src));
+    document.head.appendChild(s);
+  });
+  const takePacked = (key, type) => {
+    const b64 = packed[key];
+    if (typeof b64 !== 'string') return Promise.reject(new Error('ไม่พบข้อมูล ' + key));
+    delete packed[key];   // คืนหน่วยความจำ
+    return Promise.resolve(reply(fromB64(b64), type));
+  };
+
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (local && url.endsWith(codeName)) return takePacked('wasm', 'application/wasm');
+    if (local && url.endsWith(dataName)) return takePacked('data', 'application/octet-stream');
+    // ไฟล์ข้อมูลเกม (.data) บนเว็บเก็บเป็นข้อความ base64 (.txt) เพราะโฮสต์ให้บริการไฟล์ .data ไม่ได้
+    if (!url.endsWith(dataName)) return nativeFetch(input, init);
+    return nativeFetch(dataName + '.txt').then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + dataName);
+      return r.text();
+    }).then(b64 => reply(fromB64(b64), 'application/octet-stream'));
+  };
+  const ready = !local ? Promise.resolve() : (() => {
+    msg.textContent = 'กำลังเตรียมไฟล์เกม · Preparing...';
+    return loadScript(codeName + '.js').then(() => loadScript(dataName + '.js'));
+  })();
+  const cfg = {
+    dataUrl: 'Build/%NAME%.data',
+    frameworkUrl: 'Build/%NAME%.framework.js',
+    codeUrl: 'Build/%NAME%.wasm',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: 'TwinShadow',
+    productName: 'TwinShadow',
+    productVersion: '1.0',
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    showBanner: (text, type) => { if (type === 'error') fail('เกิดข้อผิดพลาด: ' + text); }
+  };
+  if (typeof createUnityInstance !== 'function') fail('โหลดไฟล์เกมไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง');
+  else ready.then(() => createUnityInstance(canvas, cfg, p => {
+    const pct = Math.round(p * 100) + '%';
+    bar.style.width = pct;
+    msg.textContent = 'กำลังโหลดเกม · Loading... ' + pct;
+  }))
+    .then(u => { window.unityInstance = u; window.TS_art.flush(); load.remove(); canvas.focus(); })
+    .catch(e => fail('เปิดเกมไม่สำเร็จ: ' + e));
+}
+</script>
+</body>
+</html>
